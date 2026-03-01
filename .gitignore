@@ -1,0 +1,32 @@
+# Fichiers a ignorer
+
+# Variables d'environnement
+.env
+.env.local
+.env.production
+
+# Node modules
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Build
+build/
+dist/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Donnees locales
+mysql_data/

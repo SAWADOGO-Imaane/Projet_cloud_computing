@@ -1,0 +1,35 @@
+[mysqld]
+# Configuration de chiffrement MySQL
+# Chiffrement des donnees au repos (Data at Rest Encryption)
+
+# Activer le plugin keyring pour la gestion des cles
+early-plugin-load=keyring_file.so
+
+# Chemin du fichier de cles
+keyring_file_data=/var/lib/mysql-keyring/keyring
+
+# Chiffrement par defaut pour les nouvelles tables
+default_table_encryption=ON
+
+# Chiffrement du tablespace temporaire
+innodb_temp_tablespace_encrypt=ON
+
+# Chiffrement des logs redo
+innodb_redo_log_encrypt=ON
+
+# Chiffrement des logs undo
+innodb_undo_log_encrypt=ON
+
+# Parametres de performance
+innodb_buffer_pool_size=256M
+innodb_log_file_size=64M
+
+# Securite additionnelle
+local_infile=OFF
+secure_file_priv=/var/lib/mysql-files
+
+# Logs
+log_error=/var/log/mysql/error.log
+slow_query_log=ON
+slow_query_log_file=/var/log/mysql/slow.log
+long_query_time=2

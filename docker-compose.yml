@@ -1,0 +1,165 @@
+# Docker Compose - Systeme de Gestion Universite
+# Optimise pour deploiement sur Google Cloud Platform
+
+version: '3.8'
+
+services:
+
+  # Base de donnees MySQL avec chiffrement
+  mysql:
+    image: mysql:8.0
+    container_name: univ_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - mysql_keyring:/var/lib/mysql-keyring
+      - mysql_logs:/var/log/mysql
+      - ./mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./mysql/encryption.cnf:/etc/mysql/conf.d/encryption.cnf:ro
+    ports:
+      - "3307:3306"
+    networks:
+      - univ_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Backend API Node.js
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: univ_backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${MYSQL_DATABASE}
+      DB_USER: ${MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    ports:
+      - "3001:3001"
+    networks:
+      - univ_network
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # Frontend React
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: univ_frontend
+    restart: unless-stopped
+    environment:
+      REACT_APP_API_URL: /api
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "3000:3000"
+    networks:
+      - univ_network
+    depends_on:
+      - backend
+
+  # Serveur Web NGINX (Reverse Proxy)
+  nginx:
+    image: nginx:alpine
+    container_name: univ_nginx
+    restart: unless-stopped
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "8080:80"
+    networks:
+      - univ_network
+    depends_on:
+      - frontend
+      - backend
+
+  # PHPMyAdmin pour administration BDD
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: univ_phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    ports:
+      - "8081:80"
+    networks:
+      - univ_network
+    depends_on:
+      - mysql
+
+  # =====================================
+  # NEXTCLOUD - Stockage Cloud
+  # =====================================
+  
+  # Base de donnees MariaDB pour Nextcloud
+  nextcloud_db:
+    image: mariadb:10.6
+    container_name: univ_nextcloud_db
+    restart: always
+    command: --transaction-isolation=READ-COMMITTED --binlog-format=ROW
+    volumes:
+      - nextcloud_db_data:/var/lib/mysql
+    environment:
+      - MYSQL_ROOT_PASSWORD=nextcloud_root_pass
+      - MYSQL_PASSWORD=nextcloud_pass
+      - MYSQL_DATABASE=nextcloud
+      - MYSQL_USER=nextcloud
+    networks:
+      - univ_network
+
+  # Application Nextcloud
+  nextcloud:
+    image: nextcloud:latest
+    container_name: univ_nextcloud
+    restart: always
+    ports:
+      - "8082:80"
+    volumes:
+      - nextcloud_data:/var/www/html
+    environment:
+      - MYSQL_PASSWORD=nextcloud_pass
+      - MYSQL_DATABASE=nextcloud
+      - MYSQL_USER=nextcloud
+      - MYSQL_HOST=nextcloud_db
+    networks:
+      - univ_network
+    depends_on:
+      - nextcloud_db
+
+# Volumes persistants
+volumes:
+  mysql_data:
+    driver: local
+  mysql_keyring:
+    driver: local
+  mysql_logs:
+    driver: local
+  nextcloud_db_data:
+    driver: local
+  nextcloud_data:
+    driver: local
+
+# Reseau interne
+networks:
+  univ_network:
+    driver: bridge
