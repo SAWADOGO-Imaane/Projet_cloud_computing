@@ -9,9 +9,9 @@ pour faible bande passante et budget limite.
 
 ## Fonctionnalites
 
-- Gestion des etudiants (inscription, profils, parcours)
-- Gestion des enseignants (affectations, emplois du temps)
-- Gestion des notes (saisie, consultation, bulletins)
+- Gestion des etudiants 
+- Gestion des enseignants 
+- Gestion des notes 
 - Paiement des frais de scolarite
 - Tableau de bord administrateur
 
@@ -74,21 +74,6 @@ Projet Cloud Computing/
    - API : http://localhost/api
    - PHPMyAdmin : http://localhost:8081
 
-
-## Identifiants par defaut
-
-Application (SSO via Nextcloud) :
-- Admin : admin_univ / AdminUniv2026!
-- Enseignant : prof_univ / ProfUniv2026!
-- Etudiant : etudiant_univ / EtudUniv2026!
-
-Gestion des utilisateurs : http://localhost:8082 (Nextcloud)
-
-Base de donnees :
-- Serveur : mysql
-- Base : universite_bf
-- Utilisateur : univ_user
-- Mot de passe : UnivPass2026
 
 
 ## Commandes utiles
